@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../datos/modelos.dart';
 import '../../datos/repositorio.dart';
 import '../../tema.dart';
+import '../../widgets/aviso_instalar.dart';
 import '../../widgets/comunes.dart';
 import 'catalogo.dart';
 import 'ficha.dart';
@@ -107,6 +108,7 @@ class _KinePacientesState extends State<KinePacientes> {
               style: const TextStyle(fontSize: 15, color: Colores.gris),
             ),
             const SizedBox(height: 12),
+            const AvisoInstalar(),
             if (todos.isNotEmpty) ...[
               TextField(
                 decoration: const InputDecoration(

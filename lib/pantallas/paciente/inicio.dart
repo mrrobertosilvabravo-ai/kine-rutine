@@ -4,6 +4,7 @@ import '../../datos/modelos.dart';
 import '../../datos/repositorio.dart';
 import '../../formato.dart';
 import '../../tema.dart';
+import '../../widgets/aviso_instalar.dart';
 import '../../widgets/comunes.dart';
 import 'dia.dart';
 import 'mis_datos.dart';
@@ -168,6 +169,7 @@ class _PacienteInicioState extends State<PacienteInicio> {
               ),
             ],
             const SizedBox(height: 18),
+            const AvisoInstalar(),
             ..._rutinaYDias(),
           ],
         ),

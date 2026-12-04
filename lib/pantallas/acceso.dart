@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 import '../tema.dart';
+import '../widgets/aviso_instalar.dart';
 import '../widgets/comunes.dart';
 import 'kine/pacientes.dart';
 import 'paciente/inicio.dart';
@@ -179,7 +180,9 @@ class _PantallaAccesoState extends State<PantallaAcceso> {
             padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
             children: [
               const Logo(),
-              const SizedBox(height: 40),
+              const SizedBox(height: 24),
+              const AvisoInstalar(),
+              const SizedBox(height: 16),
               Text(
                 _crear ? 'Crea tu contraseña' : 'Tu entrenamiento, siempre a mano',
                 style: const TextStyle(

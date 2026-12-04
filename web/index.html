@@ -54,6 +54,52 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    // Instalación como app y service worker (los usa lib/instalacion).
+    (function () {
+      var aviso = null;
+      function notificar() { if (window.kineAlCambiar) window.kineAlCambiar(); }
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        aviso = e;
+        notificar();
+      });
+      window.addEventListener('appinstalled', function () {
+        aviso = null;
+        notificar();
+      });
+      window.kineInstalable = function () { return aviso !== null; };
+      window.kineInstalar = function () {
+        if (!aviso) return Promise.resolve('no-disponible');
+        var e = aviso;
+        aviso = null;
+        e.prompt();
+        return e.userChoice.then(function (r) { notificar(); return r.outcome; });
+      };
+      window.kineEnModoApp = function () {
+        return window.matchMedia('(display-mode: standalone)').matches ||
+          window.navigator.standalone === true;
+      };
+      window.kineSistema = function () {
+        var ua = navigator.userAgent || '';
+        if (/iphone|ipad|ipod/i.test(ua) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+        if (/android/i.test(ua)) return 'android';
+        return 'otro';
+      };
+      window.kineLeer = function (clave) {
+        try { return localStorage.getItem(clave); } catch (e) { return null; }
+      };
+      window.kineGuardar = function (clave, valor) {
+        try { localStorage.setItem(clave, valor); } catch (e) {}
+      };
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('sw.js');
+        });
+      }
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
