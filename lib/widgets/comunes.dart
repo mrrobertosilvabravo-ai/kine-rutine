@@ -658,7 +658,7 @@ class Logo extends StatelessWidget {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             Text(
-              'Prototipo · datos ficticios',
+              'Prototipo',
               style: TextStyle(fontSize: 13, color: Colores.gris),
             ),
           ],
