@@ -5,6 +5,7 @@ import '../../datos/repositorio.dart';
 import '../../formato.dart';
 import '../../tema.dart';
 import '../../widgets/comunes.dart';
+import '../consentimiento.dart';
 import 'editor_rutina.dart';
 import 'form_evaluacion.dart';
 import 'form_paciente.dart';
@@ -25,6 +26,8 @@ class _FichaPacienteState extends State<FichaPaciente> {
   Evaluacion? _evaluacion;
   Rutina? _rutina;
   List<Sesion> _sesiones = const [];
+  Consentimiento? _consentimiento;
+  bool _consentimientoLeido = false;
   Object? _error;
 
   @override
@@ -42,9 +45,22 @@ class _FichaPacienteState extends State<FichaPaciente> {
         Repo.rutinaActiva(id),
         Repo.sesiones(id, limite: 3),
       ]);
+      final paciente = resultados[0] as Paciente;
+      Consentimiento? consentimiento;
+      var leido = false;
+      if (paciente.usuarioId != null) {
+        try {
+          consentimiento = await Repo.ultimoConsentimiento(paciente.usuarioId!);
+          leido = true;
+        } catch (_) {
+          // Si falla, la ficha se muestra igual, sin este dato.
+        }
+      }
       if (!mounted) return;
       setState(() {
-        _paciente = resultados[0] as Paciente;
+        _paciente = paciente;
+        _consentimiento = consentimiento;
+        _consentimientoLeido = leido;
         _evaluacion = resultados[1] as Evaluacion?;
         _rutina = resultados[2] as Rutina?;
         _sesiones = resultados[3] as List<Sesion>;
@@ -53,6 +69,26 @@ class _FichaPacienteState extends State<FichaPaciente> {
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
+  }
+
+  Widget _estadoConsentimiento() {
+    final c = _consentimiento;
+    if (c == null) {
+      return const Etiqueta(
+        'Aún no acepta participar en la prueba',
+        fondo: Colores.ambarFondo,
+        color: Colores.ambarTexto,
+      );
+    }
+    if (c.version != versionConsentimiento) {
+      return Etiqueta(
+        'Aceptó un texto anterior (${fechaCorta(c.aceptadoEn)}); '
+        'se le pedirá de nuevo',
+        fondo: Colores.ambarFondo,
+        color: Colores.ambarTexto,
+      );
+    }
+    return Etiqueta('Aceptó participar el ${fechaCorta(c.aceptadoEn)}');
   }
 
   Future<void> _abrir(Widget pantalla) async {
@@ -95,6 +131,13 @@ class _FichaPacienteState extends State<FichaPaciente> {
                                   ),
                           ],
                         ),
+                        if (p.tieneCuenta && _consentimientoLeido) ...[
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: _estadoConsentimiento(),
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         _datos(p),
                         const SizedBox(height: 16),

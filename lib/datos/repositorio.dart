@@ -82,6 +82,44 @@ class Repo {
     return fila == null ? null : Perfil.desdeMapa(fila);
   }
 
+  // -------------------------------------------------------- Consentimiento
+
+  /// Verdadero si la persona conectada ya aceptó esa versión del texto.
+  static Future<bool> aceptoConsentimiento(String tipo, String version) async {
+    final uid = _db.auth.currentUser?.id;
+    if (uid == null) return false;
+    final fila = await _db
+        .from('consentimientos')
+        .select('id')
+        .eq('usuario_id', uid)
+        .eq('tipo', tipo)
+        .eq('version', version)
+        .maybeSingle();
+    return fila != null;
+  }
+
+  static Future<void> aceptarConsentimiento(String tipo, String version) async {
+    try {
+      await _db
+          .from('consentimientos')
+          .insert({'tipo': tipo, 'version': version});
+    } on PostgrestException catch (e) {
+      if (e.code != '23505') rethrow; // ya estaba aceptada
+    }
+  }
+
+  /// Última aceptación de un paciente (para la ficha de la kinesióloga).
+  static Future<Consentimiento?> ultimoConsentimiento(String usuarioId) async {
+    final fila = await _db
+        .from('consentimientos')
+        .select()
+        .eq('usuario_id', usuarioId)
+        .order('aceptado_en', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    return fila == null ? null : Consentimiento.desdeMapa(fila);
+  }
+
   // ------------------------------------------------------------- Pacientes
 
   static Future<List<Paciente>> pacientes() async {

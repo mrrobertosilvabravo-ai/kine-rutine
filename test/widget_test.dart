@@ -1,5 +1,7 @@
 import 'package:app_kine/datos/modelos.dart';
 import 'package:app_kine/formato.dart';
+import 'package:app_kine/pantallas/consentimiento.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -28,5 +30,21 @@ void main() {
     expect(primerNumero('8-10'), 8);
     expect(primerNumero('30 s'), 30);
     expect(primerNumero('al fallo'), 10);
+  });
+
+  testWidgets('Continuar se activa solo al marcar la casilla', (tester) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(home: PantallaConsentimiento(alAceptar: () {})),
+    );
+    FilledButton boton() => tester.widget<FilledButton>(find.byType(FilledButton));
+
+    expect(boton().onPressed, isNull);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    expect(boton().onPressed, isNotNull);
   });
 }

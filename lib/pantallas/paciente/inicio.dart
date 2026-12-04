@@ -73,7 +73,14 @@ class _PacienteInicioState extends State<PacienteInicio> {
     }
   }
 
-  /// El día que no se ha hecho nunca o el que se hizo hace más tiempo.
+  /// Días con al menos una sesión registrada hoy.
+  Set<String> get _hechosHoy => {
+        for (final e in _ultimaVez.entries)
+          if (_esHoy(e.value)) e.key,
+      };
+
+  /// Siguiente día de la rotación: el primero que no se ha hecho nunca o,
+  /// si ya se hicieron todos, el que se hizo hace más tiempo.
   String? get _diaSugerido {
     final dias = _rutina?.dias ?? const <DiaRutina>[];
     if (dias.isEmpty) return null;
@@ -188,6 +195,7 @@ class _PacienteInicioState extends State<PacienteInicio> {
       ];
     }
     final sugerido = _diaSugerido;
+    final hechosHoy = _hechosHoy;
     return [
       Container(
         padding: const EdgeInsets.all(20),
@@ -235,6 +243,8 @@ class _PacienteInicioState extends State<PacienteInicio> {
           child: _TarjetaDia(
             dia: d,
             sugerido: d.id == sugerido,
+            hechoHoy: hechosHoy.contains(d.id),
+            entrenoHoy: hechosHoy.isNotEmpty,
             ultimaVez: _ultimaVez[d.id],
             alTocar: () => _abrirDia(d),
           ),
@@ -247,25 +257,31 @@ class _TarjetaDia extends StatelessWidget {
   const _TarjetaDia({
     required this.dia,
     required this.sugerido,
+    required this.hechoHoy,
+    required this.entrenoHoy,
     required this.ultimaVez,
     required this.alTocar,
   });
 
   final DiaRutina dia;
   final bool sugerido;
+  final bool hechoHoy;
+  final bool entrenoHoy;
   final DateTime? ultimaVez;
   final VoidCallback alTocar;
 
   @override
   Widget build(BuildContext context) {
     final nombres = dia.ejercicios.map((e) => e.ejercicio.nombre).join(', ');
+    // Si ya entrenó hoy, el día sugerido es para la próxima vez.
+    final destacado = sugerido && !hechoHoy;
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
-          color: sugerido ? Colores.verde : Colores.borde,
-          width: sugerido ? 2 : 1,
+          color: destacado ? Colores.verde : Colores.borde,
+          width: destacado ? 2 : 1,
         ),
       ),
       child: InkWell(
@@ -283,7 +299,11 @@ class _TarjetaDia extends StatelessWidget {
                       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
                     ),
                   ),
-                  if (sugerido)
+                  if (hechoHoy)
+                    const Etiqueta('Hecho hoy')
+                  else if (destacado && entrenoHoy)
+                    const Etiqueta('Próxima vez')
+                  else if (destacado)
                     const Etiqueta(
                       'Te toca hoy',
                       fondo: Colores.verde,
@@ -312,7 +332,7 @@ class _TarjetaDia extends StatelessWidget {
                   ),
                   Icon(
                     Icons.chevron_right,
-                    color: sugerido ? Colores.verde : Colores.gris,
+                    color: destacado ? Colores.verde : Colores.gris,
                   ),
                 ],
               ),
@@ -322,4 +342,10 @@ class _TarjetaDia extends StatelessWidget {
       ),
     );
   }
+}
+
+bool _esHoy(DateTime fecha) {
+  final f = fecha.toLocal();
+  final hoy = DateTime.now();
+  return f.year == hoy.year && f.month == hoy.month && f.day == hoy.day;
 }

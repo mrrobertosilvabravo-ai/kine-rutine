@@ -8,6 +8,7 @@ import '../datos/repositorio.dart';
 import '../tema.dart';
 import '../widgets/aviso_instalar.dart';
 import '../widgets/comunes.dart';
+import 'consentimiento.dart';
 import 'kine/pacientes.dart';
 import 'paciente/inicio.dart';
 
@@ -98,7 +99,10 @@ class _PuertaDeEntradaState extends State<PuertaDeEntrada> {
         }
         return perfil.esKinesiologa
             ? KinePacientes(perfil: perfil)
-            : PacienteInicio(perfil: perfil);
+            : CompuertaConsentimiento(
+                key: ValueKey(perfil.id),
+                child: PacienteInicio(perfil: perfil),
+              );
       },
     );
   }

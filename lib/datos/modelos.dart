@@ -413,6 +413,19 @@ class Sesion {
   }
 }
 
+/// Aceptación del texto de participación en la prueba.
+class Consentimiento {
+  Consentimiento({required this.version, required this.aceptadoEn});
+
+  final String version;
+  final DateTime aceptadoEn;
+
+  factory Consentimiento.desdeMapa(Map<String, dynamic> m) => Consentimiento(
+        version: m['version'] as String,
+        aceptadoEn: _fecha(m['aceptado_en'])!.toLocal(),
+      );
+}
+
 /// «30 s», «45 seg» o «30 segundos» se registran en segundos.
 bool esTiempo(String repeticiones) => RegExp(
       r'\d+\s*s(eg(undos)?)?\b',
