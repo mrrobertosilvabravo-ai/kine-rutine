@@ -40,8 +40,12 @@ String traducirError(Object error) {
         return 'Algún valor está fuera de rango. Revisa los datos.';
       case '23503':
         return 'No se puede eliminar porque se está usando en otro registro.';
+      case 'PGRST205':
+      case '42P01':
+        return 'La base de datos no está al día con esta versión de la app. '
+            'Avisa a tu kinesióloga.';
     }
-    return 'No se pudo guardar: ${error.message}';
+    return 'No se pudo completar la operación: ${error.message}';
   }
   final texto = error.toString();
   if (texto.contains('SocketException') ||
