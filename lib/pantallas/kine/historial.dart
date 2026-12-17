@@ -1,24 +1,50 @@
 import 'package:flutter/material.dart';
 
 import '../../datos/modelos.dart';
+import '../../datos/progreso.dart';
 import '../../datos/repositorio.dart';
 import '../../formato.dart';
 import '../../tema.dart';
 import '../../widgets/comunes.dart';
+import '../progreso.dart';
 
 /// Historial de sesiones de un paciente, con cada serie registrada.
-class Historial extends StatefulWidget {
+class Historial extends StatelessWidget {
   const Historial({super.key, required this.paciente});
 
   final Paciente paciente;
 
   @override
-  State<Historial> createState() => _HistorialState();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Historial')),
+      body: HistorialCompleto(paciente: paciente),
+    );
+  }
 }
 
-class _HistorialState extends State<Historial> {
+/// Historial por sesión o por ejercicio. Lo usan la kinesióloga (desde la
+/// ficha) y el paciente (pestaña «Historial»).
+class HistorialCompleto extends StatefulWidget {
+  const HistorialCompleto({
+    super.key,
+    required this.paciente,
+    this.delPaciente = false,
+  });
+
+  final Paciente paciente;
+
+  /// Verdadero cuando lo ve el propio paciente.
+  final bool delPaciente;
+
+  @override
+  State<HistorialCompleto> createState() => _HistorialCompletoState();
+}
+
+class _HistorialCompletoState extends State<HistorialCompleto> {
   List<Sesion>? _sesiones;
   Object? _error;
+  late bool _porEjercicio = widget.delPaciente;
 
   @override
   void initState() {
@@ -42,46 +68,66 @@ class _HistorialState extends State<Historial> {
   @override
   Widget build(BuildContext context) {
     final sesiones = _sesiones;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Historial')),
-      body: _error != null
-          ? ErrorConReintento(error: _error!, alReintentar: _cargar)
-          : sesiones == null
-              ? const Cargando()
-              : Ancho(
-                  child: RefreshIndicator(
-                    onRefresh: _cargar,
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                      children: [
-                        Text(
-                          widget.paciente.nombre,
-                          style: const TextStyle(color: Colores.gris),
-                        ),
-                        const SizedBox(height: 12),
-                        if (sesiones.isEmpty)
-                          const MensajeVacio(
-                            icono: Icons.event_busy,
-                            texto: 'Todavía no registra sesiones.',
-                          ),
-                        for (var i = 0; i < sesiones.length; i++)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: TarjetaSesion(
-                              sesion: sesiones[i],
-                              abierta: i == 0,
-                            ),
-                          ),
-                      ],
+    if (_error != null) {
+      return ErrorConReintento(error: _error!, alReintentar: _cargar);
+    }
+    if (sesiones == null) return const Cargando();
+    return Ancho(
+      child: RefreshIndicator(
+        onRefresh: _cargar,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+          children: [
+            if (!widget.delPaciente) ...[
+              Text(
+                widget.paciente.nombre,
+                style: const TextStyle(color: Colores.gris),
+              ),
+              const SizedBox(height: 12),
+            ] else
+              const SizedBox(height: 8),
+            if (sesiones.isEmpty)
+              MensajeVacio(
+                icono: Icons.event_busy,
+                texto: widget.delPaciente
+                    ? 'Aún no registras sesiones. Cuando guardes tu primera '
+                        'serie, aparecerá aquí.'
+                    : 'Todavía no registra sesiones.',
+              )
+            else ...[
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: true, label: Text('Por ejercicio')),
+                    ButtonSegment(value: false, label: Text('Por sesión')),
+                  ],
+                  selected: {_porEjercicio},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (s) => setState(() => _porEjercicio = s.first),
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (_porEjercicio)
+                ListaProgreso(progresos: progresoPorEjercicio(sesiones))
+              else
+                for (var i = 0; i < sesiones.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TarjetaSesion(
+                      sesion: sesiones[i],
+                      abierta: i == 0,
                     ),
                   ),
-                ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
 
-/// Una sesión con sus ejercicios y series. Se usa también en la vista del
-/// paciente si más adelante se agrega su historial.
+/// Una sesión con sus ejercicios y series.
 class TarjetaSesion extends StatelessWidget {
   const TarjetaSesion({super.key, required this.sesion, this.abierta = false});
 

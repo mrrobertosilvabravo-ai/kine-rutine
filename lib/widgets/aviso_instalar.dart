@@ -81,7 +81,7 @@ class _AvisoInstalarState extends State<AvisoInstalar> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Instala Kine Rutine',
+                'Instala KineFit',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
@@ -161,7 +161,7 @@ class _AvisoInstalarState extends State<AvisoInstalar> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Instala Kine Rutine en tu celular',
+                          'Instala KineFit en tu celular',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,

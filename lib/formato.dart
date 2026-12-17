@@ -38,11 +38,32 @@ String numeroCorto(num n) {
   return texto.replaceAll('.', ',');
 }
 
+/// 120 → «2 min», 90 → «1 min 30 s», 45 → «45 s».
+String formatoDescanso(int segundos) {
+  final minutos = segundos ~/ 60;
+  final resto = segundos % 60;
+  if (minutos == 0) return '$resto s';
+  if (resto == 0) return '$minutos min';
+  return '$minutos min $resto s';
+}
+
+/// Lee el descanso escrito en minutos («1,5» o «2») y lo pasa a segundos.
+int? segundosDesdeMinutos(String texto) {
+  final minutos = leerNumero(texto);
+  return minutos == null ? null : (minutos * 60).round();
+}
+
 String formatoKg(num? kg) => kg == null ? '—' : '${numeroCorto(kg)} kg';
 
-/// Lee «61,5» o «61.5». Devuelve null si está vacío o no es un número.
+/// Lee «61,5» o «61.5», con o sin espacios y con o sin unidad al final
+/// («7,5 kg», «1,5 min», «170 cm»). Devuelve null si está vacío o no es un
+/// número.
 double? leerNumero(String texto) {
-  final limpio = texto.trim().replaceAll(',', '.');
+  final limpio = texto
+      .toLowerCase()
+      .replaceAll(RegExp(r'\s'), '')
+      .replaceFirst(RegExp(r'(kg|kilos?|min|minutos?|cm)$'), '')
+      .replaceAll(',', '.');
   if (limpio.isEmpty) return null;
   return double.tryParse(limpio);
 }

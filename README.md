@@ -1,4 +1,4 @@
-# Kine Rutine (prototipo)
+# KineFit (prototipo)
 
 Prototipo de la app de entrenamiento kinésico. Flutter + Supabase. **Solo datos ficticios.**
 

@@ -125,7 +125,7 @@ class _TarjetaEjercicio extends StatelessWidget {
                 const SizedBox(width: 6),
                 _Cifra(
                   'Descanso',
-                  plan.descansoSeg == null ? '—' : '${plan.descansoSeg} s',
+                  plan.descansoSeg == null ? '—' : formatoDescanso(plan.descansoSeg!),
                 ),
               ],
             ),

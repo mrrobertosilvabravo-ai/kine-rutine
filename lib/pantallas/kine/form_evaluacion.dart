@@ -25,8 +25,31 @@ class _CondicionEnEdicion {
   }
 }
 
+class _PruebaEnEdicion {
+  _PruebaEnEdicion({
+    this.capacidad = 'equilibrio',
+    String nombre = '',
+    String resultado = '',
+    String observaciones = '',
+  })  : nombre = TextEditingController(text: nombre),
+        resultado = TextEditingController(text: resultado),
+        observaciones = TextEditingController(text: observaciones);
+
+  String capacidad;
+  final TextEditingController nombre;
+  final TextEditingController resultado;
+  final TextEditingController observaciones;
+
+  void liberar() {
+    nombre.dispose();
+    resultado.dispose();
+    observaciones.dispose();
+  }
+}
+
 /// Evaluación resumida: motivo, diagnósticos, lesiones, objetivos y
-/// contraindicaciones. No reemplaza la ficha clínica.
+/// contraindicaciones, más pruebas específicas (equilibrio, velocidad…).
+/// No reemplaza la ficha clínica.
 class FormEvaluacion extends StatefulWidget {
   const FormEvaluacion({
     super.key,
@@ -52,6 +75,8 @@ class _FormEvaluacionState extends State<FormEvaluacion> {
   late final TextEditingController _contraindicaciones;
   final List<_CondicionEnEdicion> _condiciones = [];
   final List<_CondicionEnEdicion> _descartadas = [];
+  final List<_PruebaEnEdicion> _pruebas = [];
+  final List<_PruebaEnEdicion> _pruebasDescartadas = [];
   bool _guardando = false;
 
   @override
@@ -73,6 +98,14 @@ class _FormEvaluacionState extends State<FormEvaluacion> {
         estado: c.estado ?? 'activa',
       ));
     }
+    for (final pr in ev?.pruebas ?? const <PruebaEspecifica>[]) {
+      _pruebas.add(_PruebaEnEdicion(
+        capacidad: pr.capacidad,
+        nombre: pr.nombre,
+        resultado: pr.resultado ?? '',
+        observaciones: pr.observaciones ?? '',
+      ));
+    }
   }
 
   @override
@@ -83,6 +116,9 @@ class _FormEvaluacionState extends State<FormEvaluacion> {
     _contraindicaciones.dispose();
     for (final c in [..._condiciones, ..._descartadas]) {
       c.liberar();
+    }
+    for (final pr in [..._pruebas, ..._pruebasDescartadas]) {
+      pr.liberar();
     }
     super.dispose();
   }
@@ -111,6 +147,24 @@ class _FormEvaluacionState extends State<FormEvaluacion> {
       ));
     }
 
+    final pruebas = <PruebaEspecifica>[];
+    for (final pr in _pruebas) {
+      final nombre = pr.nombre.text.trim();
+      if (nombre.isEmpty) {
+        mostrarAviso(
+          context,
+          'Escribe el nombre de cada prueba específica, o quítala.',
+        );
+        return;
+      }
+      pruebas.add(PruebaEspecifica(
+        capacidad: pr.capacidad,
+        nombre: nombre,
+        resultado: _texto(pr.resultado),
+        observaciones: _texto(pr.observaciones),
+      ));
+    }
+
     setState(() => _guardando = true);
     try {
       await Repo.guardarEvaluacion(
@@ -123,6 +177,7 @@ class _FormEvaluacionState extends State<FormEvaluacion> {
         objetivos: _texto(_objetivos),
         contraindicaciones: _texto(_contraindicaciones),
         condiciones: condiciones,
+        pruebas: pruebas,
       );
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -135,6 +190,17 @@ class _FormEvaluacionState extends State<FormEvaluacion> {
 
   void _agregar(String tipo) {
     setState(() => _condiciones.add(_CondicionEnEdicion(tipo: tipo)));
+  }
+
+  void _agregarPrueba() {
+    setState(() => _pruebas.add(_PruebaEnEdicion()));
+  }
+
+  void _quitarPrueba(_PruebaEnEdicion pr) {
+    setState(() {
+      _pruebas.remove(pr);
+      _pruebasDescartadas.add(pr);
+    });
   }
 
   void _quitar(_CondicionEnEdicion c) {
@@ -225,6 +291,27 @@ class _FormEvaluacionState extends State<FormEvaluacion> {
                 ),
               ],
             ),
+            const SizedBox(height: 20),
+            const Text(
+              'Pruebas específicas',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 2),
+            const Text(
+              'Capacidades del paciente: equilibrio, velocidad, estabilidad…',
+              style: TextStyle(fontSize: 13, color: Colores.gris),
+            ),
+            const SizedBox(height: 10),
+            for (final pr in _pruebas)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _tarjetaPrueba(pr),
+              ),
+            OutlinedButton.icon(
+              onPressed: _agregarPrueba,
+              icon: const Icon(Icons.add),
+              label: const Text('Prueba específica'),
+            ),
             const SizedBox(height: 24),
             TextField(
               controller: _objetivos,
@@ -306,6 +393,82 @@ class _FormEvaluacionState extends State<FormEvaluacion> {
                     selected: {c.estado},
                     showSelectedIcon: false,
                     onSelectionChanged: (s) => setState(() => c.estado = s.first),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tarjetaPrueba(_PruebaEnEdicion pr) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Etiqueta('Prueba específica'),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Quitar',
+                  onPressed: () => _quitarPrueba(pr),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Capacidad',
+                    style: TextStyle(fontSize: 13, color: Colores.gris),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final e in textoCapacidad.entries)
+                        ChoiceChip(
+                          label: Text(e.value),
+                          selected: pr.capacidad == e.key,
+                          onSelected: (_) => setState(() => pr.capacidad = e.key),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: pr.nombre,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Prueba',
+                      hintText: 'Ej.: apoyo en un pie, ojos cerrados',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: pr.resultado,
+                    decoration: const InputDecoration(
+                      labelText: 'Resultado',
+                      hintText: 'Ej.: 12 s, 45 cm, 4 de 5',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: pr.observaciones,
+                    minLines: 1,
+                    maxLines: 3,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Observaciones (opcional)',
+                    ),
                   ),
                 ],
               ),

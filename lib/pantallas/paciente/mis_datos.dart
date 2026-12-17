@@ -180,6 +180,19 @@ class _MisDatosState extends State<MisDatos> {
             ),
             const SizedBox(height: 12),
           ],
+          if (ev.pruebas.isNotEmpty) ...[
+            const Text(
+              'Pruebas específicas',
+              style: TextStyle(fontSize: 13, color: Colores.gris),
+            ),
+            const SizedBox(height: 6),
+            for (final pr in ev.pruebas)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: TarjetaPrueba(prueba: pr),
+              ),
+            const SizedBox(height: 4),
+          ],
           if (ev.contraindicaciones != null) ...[
             Aviso.cuidado('Cuidados: ${ev.contraindicaciones}'),
             const SizedBox(height: 12),

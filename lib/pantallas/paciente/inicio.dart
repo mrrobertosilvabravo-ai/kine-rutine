@@ -6,6 +6,7 @@ import '../../formato.dart';
 import '../../tema.dart';
 import '../../widgets/aviso_instalar.dart';
 import '../../widgets/comunes.dart';
+import '../kine/historial.dart';
 import 'dia.dart';
 import 'mis_datos.dart';
 
@@ -111,7 +112,7 @@ class _PacienteInicioState extends State<PacienteInicio> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_pestana == 0 ? 'Mi rutina' : 'Mis datos'),
+        title: Text(const ['Mi rutina', 'Mi historial', 'Mis datos'][_pestana]),
         actions: [
           IconButton(
             tooltip: 'Cerrar sesión',
@@ -127,6 +128,10 @@ class _PacienteInicioState extends State<PacienteInicio> {
           NavigationDestination(
             icon: Icon(Icons.fitness_center),
             label: 'Mi rutina',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.show_chart),
+            label: 'Historial',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
@@ -152,6 +157,9 @@ class _PacienteInicioState extends State<PacienteInicio> {
       );
     }
     if (_pestana == 1) {
+      return HistorialCompleto(paciente: paciente, delPaciente: true);
+    }
+    if (_pestana == 2) {
       return MisDatos(
         paciente: paciente,
         evaluacion: _evaluacion,

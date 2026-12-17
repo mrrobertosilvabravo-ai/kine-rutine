@@ -164,7 +164,7 @@ class Repo {
   static Future<Evaluacion?> ultimaEvaluacion(String pacienteId) async {
     final fila = await _db
         .from('evaluaciones')
-        .select('*, condiciones_salud(*)')
+        .select('*, condiciones_salud(*), pruebas_especificas(*)')
         .eq('paciente_id', pacienteId)
         .order('fecha', ascending: false)
         .order('creado_en', ascending: false)
@@ -183,6 +183,7 @@ class Repo {
     String? objetivos,
     String? contraindicaciones,
     required List<CondicionSalud> condiciones,
+    required List<PruebaEspecifica> pruebas,
   }) async {
     final datos = <String, dynamic>{
       'paciente_id': pacienteId,
@@ -202,6 +203,7 @@ class Repo {
       await _db.from('evaluaciones').update(datos).eq('id', id);
       evaluacionId = id;
       await _db.from('condiciones_salud').delete().eq('evaluacion_id', id);
+      await _db.from('pruebas_especificas').delete().eq('evaluacion_id', id);
     }
     if (condiciones.isNotEmpty) {
       await _db.from('condiciones_salud').insert([
@@ -212,6 +214,19 @@ class Repo {
             'descripcion': c.descripcion,
             'zona': c.zona,
             'estado': c.estado,
+          },
+      ]);
+    }
+    if (pruebas.isNotEmpty) {
+      await _db.from('pruebas_especificas').insert([
+        for (var i = 0; i < pruebas.length; i++)
+          {
+            'evaluacion_id': evaluacionId,
+            'capacidad': pruebas[i].capacidad,
+            'nombre': pruebas[i].nombre,
+            'resultado': pruebas[i].resultado,
+            'observaciones': pruebas[i].observaciones,
+            'orden': i,
           },
       ]);
     }

@@ -41,6 +41,7 @@ String traducirError(Object error) {
       case '23503':
         return 'No se puede eliminar porque se está usando en otro registro.';
       case 'PGRST205':
+      case 'PGRST200':
       case '42P01':
         return 'La base de datos no está al día con esta versión de la app. '
             'Avisa a tu kinesióloga.';
@@ -514,6 +515,7 @@ class Paso extends StatelessWidget {
     required this.valor,
     this.alMenos,
     this.alMas,
+    this.alTocarValor,
     this.grande = false,
   });
 
@@ -521,6 +523,9 @@ class Paso extends StatelessWidget {
   final String valor;
   final VoidCallback? alMenos;
   final VoidCallback? alMas;
+
+  /// Si existe, tocar el número permite escribirlo.
+  final VoidCallback? alTocarValor;
   final bool grande;
 
   @override
@@ -539,13 +544,23 @@ class Paso extends StatelessWidget {
             tooltip: 'Menos',
           ),
           Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                valor,
-                style: TextStyle(
-                  fontSize: grande ? 22 : 18,
-                  fontWeight: FontWeight.w700,
+            child: InkWell(
+              onTap: alTocarValor,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    valor,
+                    style: TextStyle(
+                      fontSize: grande ? 22 : 18,
+                      fontWeight: FontWeight.w700,
+                      decoration:
+                          alTocarValor == null ? null : TextDecoration.underline,
+                      decorationStyle: TextDecorationStyle.dotted,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -637,6 +652,62 @@ class SelectorSexo extends StatelessWidget {
 }
 
 /// Logo provisorio de la app.
+/// Una prueba específica: capacidad, prueba, resultado y observaciones.
+class TarjetaPrueba extends StatelessWidget {
+  const TarjetaPrueba({super.key, required this.prueba});
+
+  final PruebaEspecifica prueba;
+
+  @override
+  Widget build(BuildContext context) {
+    final pr = prueba;
+    final obs = pr.observaciones?.trim() ?? '';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colores.borde),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  pr.nombre,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (pr.resultado != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  pr.resultado!,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Colores.verdeOscuro,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            pr.capacidadTexto,
+            style: const TextStyle(fontSize: 13, color: Colores.gris),
+          ),
+          if (obs.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(obs, style: const TextStyle(fontSize: 14, height: 1.35)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class Logo extends StatelessWidget {
   const Logo({super.key});
 
@@ -658,7 +729,7 @@ class Logo extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Kine Rutine',
+              'KineFit',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             Text(

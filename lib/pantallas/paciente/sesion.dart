@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../datos/modelos.dart';
+import '../../datos/progreso.dart';
 import '../../datos/repositorio.dart';
 import '../../formato.dart';
 import '../../tema.dart';
@@ -64,6 +65,66 @@ class _RegistrarSesionState extends State<RegistrarSesion> {
   int? _abierta = 0;
   String? _sesionId;
   bool _terminando = false;
+
+  /// Lo que hizo la última vez en cada ejercicio (por id de ejercicio).
+  Map<String, RegistroEjercicio> _ultimaVez = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarUltimaVez();
+  }
+
+  Future<void> _cargarUltimaVez() async {
+    try {
+      final sesiones = await Repo.sesiones(widget.paciente.id, limite: 30);
+      if (!mounted) return;
+      setState(() {
+        _ultimaVez = {
+          for (final p in progresoPorEjercicio(sesiones))
+            p.ejercicioId: p.registros.first,
+        };
+      });
+    } catch (_) {
+      // Es solo una ayuda: si falla, la sesión se registra igual.
+    }
+  }
+
+  /// Cambia el peso de la serie [i] y de las siguientes que aún no se
+  /// guardan, para no tener que ajustarlo en cada una.
+  void _cambiarPeso(_EjercicioEnCurso ej, int i, double? kg) {
+    setState(() {
+      for (var j = i; j < ej.series.length; j++) {
+        if (j == i || !ej.series[j].hecha) ej.series[j].pesoKg = kg;
+      }
+    });
+  }
+
+  // De 1 en 1 kg. Para otro valor (por ejemplo 7,5), se toca el número.
+  double _sumarPeso(double? kg) => (kg ?? 0) + 1;
+
+  double? _restarPeso(double kg) {
+    final nuevo = kg - 1;
+    return nuevo <= 0 ? null : nuevo;
+  }
+
+  Future<void> _escribirPeso(_EjercicioEnCurso ej, int i) async {
+    final texto = await showDialog<String>(
+      context: context,
+      builder: (_) => _DialogoPeso(actual: ej.series[i].pesoKg),
+    );
+    if (texto == null || !mounted) return;
+    if (texto.trim().isEmpty) {
+      _cambiarPeso(ej, i, null);
+      return;
+    }
+    final kg = leerNumero(texto);
+    if (kg == null || kg < 0 || kg > 500) {
+      mostrarAviso(context, 'Escribe el peso en kilos, por ejemplo 7,5.');
+      return;
+    }
+    _cambiarPeso(ej, i, kg == 0 ? null : kg);
+  }
 
   @override
   void dispose() {
@@ -155,6 +216,7 @@ class _RegistrarSesionState extends State<RegistrarSesion> {
     }
     final ej = _ejercicios[_indice];
     final indicaciones = ej.plan.indicaciones?.trim() ?? '';
+    final ultima = _ultimaVez[ej.plan.ejercicio.id];
 
     return Scaffold(
       appBar: AppBar(
@@ -213,6 +275,22 @@ class _RegistrarSesionState extends State<RegistrarSesion> {
                       Text(
                         indicaciones,
                         style: const TextStyle(fontSize: 15, color: Colores.gris),
+                      ),
+                    ],
+                    if (ultima != null) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          const Icon(Icons.history, size: 18, color: Colores.gris),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'La última vez (${fechaConDia(ultima.fecha).toLowerCase()}): '
+                              '${resumenRegistro(ultima)}',
+                              style: const TextStyle(fontSize: 14, color: Colores.gris),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ],
@@ -376,23 +454,28 @@ class _RegistrarSesionState extends State<RegistrarSesion> {
                     alMas: () => setState(() => s.repeticiones += ej.paso),
                   ),
                 ),
-                if (s.pesoKg != null) ...[
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Paso(
-                      etiqueta: 'Peso (kg)',
-                      valor: numeroCorto(s.pesoKg!),
-                      grande: true,
-                      alMenos: s.pesoKg! > 0
-                          ? () => setState(() {
-                                s.pesoKg = math.max(0.0, s.pesoKg! - 2.5);
-                              })
-                          : null,
-                      alMas: () => setState(() => s.pesoKg = s.pesoKg! + 2.5),
-                    ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Paso(
+                    etiqueta: 'Peso (kg)',
+                    valor: s.pesoKg == null ? 'Sin peso' : numeroCorto(s.pesoKg!),
+                    grande: true,
+                    alMenos: s.pesoKg == null
+                        ? null
+                        : () => _cambiarPeso(ej, i, _restarPeso(s.pesoKg!)),
+                    alMas: () => _cambiarPeso(ej, i, _sumarPeso(s.pesoKg)),
+                    alTocarValor: () => _escribirPeso(ej, i),
                   ),
-                ],
+                ),
               ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              ej.plan.pesoKg != null && s.pesoKg != ej.plan.pesoKg
+                  ? 'Indicado: ${formatoKg(ej.plan.pesoKg)}. '
+                      'Toca el peso para escribirlo exacto.'
+                  : 'Toca el peso para escribirlo exacto.',
+              style: const TextStyle(fontSize: 13, color: Colores.gris),
             ),
             const SizedBox(height: 16),
             const Text(
@@ -428,6 +511,55 @@ class _RegistrarSesionState extends State<RegistrarSesion> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Ventana para escribir el peso exacto. Vacío = sin peso.
+class _DialogoPeso extends StatefulWidget {
+  const _DialogoPeso({required this.actual});
+
+  final double? actual;
+
+  @override
+  State<_DialogoPeso> createState() => _DialogoPesoState();
+}
+
+class _DialogoPesoState extends State<_DialogoPeso> {
+  late final TextEditingController _control = TextEditingController(
+    text: widget.actual == null ? '' : numeroCorto(widget.actual!),
+  );
+
+  @override
+  void dispose() {
+    _control.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Peso (kg)'),
+      content: TextField(
+        controller: _control,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: const InputDecoration(
+          hintText: 'Ej.: 7,5',
+          helperText: 'Déjalo vacío si no usas peso.',
+        ),
+        onSubmitted: (t) => Navigator.of(context).pop(t),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_control.text),
+          child: const Text('Listo'),
+        ),
+      ],
     );
   }
 }

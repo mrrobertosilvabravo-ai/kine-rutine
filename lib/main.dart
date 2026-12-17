@@ -23,7 +23,7 @@ class AppKine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Kine Rutine',
+      title: 'KineFit',
       debugShowCheckedModeBanner: false,
       theme: construirTema(),
       locale: const Locale('es'),

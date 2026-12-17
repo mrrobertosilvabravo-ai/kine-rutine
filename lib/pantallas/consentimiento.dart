@@ -13,7 +13,7 @@ const versionConsentimiento = '2026-12-04';
 const _puntos = <(IconData, String)>[
   (
     Icons.science_outlined,
-    'Kine Rutine es una versión de prueba (prototipo). Puede tener errores y '
+    'KineFit es una versión de prueba (prototipo). Puede tener errores y '
         'va a cambiar con lo que aprendamos de tu experiencia.',
   ),
   (
@@ -146,7 +146,7 @@ class _PantallaConsentimientoState extends State<PantallaConsentimiento> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Estás participando en la prueba de Kine Rutine. Lee estos puntos; '
+                'Estás participando en la prueba de KineFit. Lee estos puntos; '
                 'toma un minuto.',
                 style: TextStyle(fontSize: 16, color: Colores.gris, height: 1.4),
               ),

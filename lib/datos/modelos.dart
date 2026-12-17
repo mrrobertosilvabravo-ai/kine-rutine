@@ -23,6 +23,18 @@ const textoEstado = {
   'resuelta': 'Resuelta',
 };
 
+/// Capacidades que se miden con las pruebas específicas.
+const textoCapacidad = {
+  'equilibrio': 'Equilibrio',
+  'estabilidad': 'Estabilidad',
+  'velocidad': 'Velocidad',
+  'fuerza': 'Fuerza',
+  'movilidad': 'Movilidad',
+  'resistencia': 'Resistencia',
+  'coordinacion': 'Coordinación',
+  'otra': 'Otra',
+};
+
 const gruposMusculares = [
   'Piernas',
   'Glúteos',
@@ -146,6 +158,36 @@ class CondicionSalud {
       );
 }
 
+/// Prueba específica de una evaluación: capacidad, prueba y resultado.
+class PruebaEspecifica {
+  PruebaEspecifica({
+    this.id,
+    required this.capacidad,
+    required this.nombre,
+    this.resultado,
+    this.observaciones,
+    this.orden = 0,
+  });
+
+  final String? id;
+  final String capacidad; // equilibrio | estabilidad | velocidad | …
+  final String nombre;
+  final String? resultado;
+  final String? observaciones;
+  final int orden;
+
+  String get capacidadTexto => textoCapacidad[capacidad] ?? capacidad;
+
+  factory PruebaEspecifica.desdeMapa(Map<String, dynamic> m) => PruebaEspecifica(
+        id: m['id'] as String?,
+        capacidad: m['capacidad'] as String,
+        nombre: m['nombre'] as String,
+        resultado: m['resultado'] as String?,
+        observaciones: m['observaciones'] as String?,
+        orden: (m['orden'] as int?) ?? 0,
+      );
+}
+
 class Evaluacion {
   Evaluacion({
     required this.id,
@@ -157,6 +199,7 @@ class Evaluacion {
     this.objetivos,
     this.contraindicaciones,
     this.condiciones = const [],
+    this.pruebas = const [],
   });
 
   final String id;
@@ -168,6 +211,7 @@ class Evaluacion {
   final String? objetivos;
   final String? contraindicaciones;
   final List<CondicionSalud> condiciones;
+  final List<PruebaEspecifica> pruebas;
 
   String get tipoTexto => tipo == 'reevaluacion' ? 'Reevaluación' : 'Inicial';
 
@@ -183,6 +227,10 @@ class Evaluacion {
         condiciones: _lista(m['condiciones_salud'])
             .map(CondicionSalud.desdeMapa)
             .toList(),
+        pruebas: _lista(m['pruebas_especificas'])
+            .map(PruebaEspecifica.desdeMapa)
+            .toList()
+          ..sort((a, b) => a.orden.compareTo(b.orden)),
       );
 }
 
@@ -226,7 +274,7 @@ class EjercicioPlanificado {
   String get resumen {
     final partes = <String>['$series × $repeticiones'];
     if (pesoKg != null) partes.add(formatoKg(pesoKg));
-    if (descansoSeg != null) partes.add('descanso $descansoSeg s');
+    if (descansoSeg != null) partes.add('descanso ${formatoDescanso(descansoSeg!)}');
     return partes.join(' · ');
   }
 

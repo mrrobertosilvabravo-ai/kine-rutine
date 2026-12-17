@@ -18,7 +18,9 @@ class _EjercicioEnEdicion {
     String? nota,
   })  : repeticiones = TextEditingController(text: repes),
         peso = TextEditingController(text: kilos == null ? '' : numeroCorto(kilos)),
-        descanso = TextEditingController(text: descansoSegundos?.toString() ?? ''),
+        descanso = TextEditingController(
+          text: descansoSegundos == null ? '' : numeroCorto(descansoSegundos / 60),
+        ),
         indicaciones = TextEditingController(text: nota ?? '');
 
   final String? id;
@@ -33,8 +35,8 @@ class _EjercicioEnEdicion {
     final partes = <String>['$series × ${repeticiones.text.trim()}'];
     final kg = leerNumero(peso.text);
     if (kg != null) partes.add(formatoKg(kg));
-    final seg = int.tryParse(descanso.text.trim());
-    if (seg != null) partes.add('$seg s descanso');
+    final seg = segundosDesdeMinutos(descanso.text);
+    if (seg != null && seg >= 0) partes.add('${formatoDescanso(seg)} descanso');
     return partes.join(' · ');
   }
 
@@ -228,7 +230,7 @@ class _EditorRutinaState extends State<EditorRutina> {
         final textoPeso = e.peso.text.trim();
         final textoDescanso = e.descanso.text.trim();
         final peso = leerNumero(textoPeso);
-        final descanso = int.tryParse(textoDescanso);
+        final descanso = segundosDesdeMinutos(textoDescanso);
         String? problema;
         if (reps.isEmpty) {
           problema = 'Faltan las repeticiones';
@@ -236,7 +238,7 @@ class _EditorRutinaState extends State<EditorRutina> {
           problema = 'El peso no es un número válido';
         } else if (textoDescanso.isNotEmpty &&
             (descanso == null || descanso < 0 || descanso > 900)) {
-          problema = 'El descanso debe estar entre 0 y 900 segundos';
+          problema = 'El descanso debe estar entre 0 y 15 minutos';
         }
         if (problema != null) {
           setState(() {
@@ -475,8 +477,12 @@ class _EditorRutinaState extends State<EditorRutina> {
                         child: TextField(
                           controller: e.descanso,
                           onChanged: (_) => setState(() {}),
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'Descanso (s)'),
+                          keyboardType:
+                              const TextInputType.numberWithOptions(decimal: true),
+                          decoration: const InputDecoration(
+                            labelText: 'Descanso (min)',
+                            hintText: 'Ej.: 1,5',
+                          ),
                         ),
                       ),
                     ],
